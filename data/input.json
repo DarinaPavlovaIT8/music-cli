@@ -1,0 +1,58 @@
+[
+  {
+    "title": "Династия",
+    "artist": "madk1d",
+    "genre": "pop",
+    "duration": 190,
+    "bpm": 120
+  },
+  {
+    "title": "3s",
+    "artist": "Mindless Self Indulgence",
+    "genre": "rock",
+    "duration": 310,
+    "bpm": 140
+  },
+  {
+    "title": "Борода",
+    "artist": "Птицу Емъ",
+    "genre": "jazz",
+    "duration": 150,
+    "bpm": 80
+  },
+  {
+    "title": "Живая вода",
+    "artist": "Хаски",
+    "genre": "pop",
+    "duration": 210,
+    "bpm": 128
+  },
+  {
+    "title": "Rape Me",
+    "artist": "Nirvana",
+    "genre": "rock",
+    "duration": 240,
+    "bpm": 150
+  },
+  {
+    "title": "Delirium",
+    "artist": "Gorillaz",
+    "genre": "jazz",
+    "duration": 280,
+    "bpm": 95
+  },
+  {
+    "title": "Moby Dick",
+    "artist": "Led Zeppelin",
+    "genre": "pop",
+    "duration": 180,
+    "bpm": 124
+  },
+  {
+    "title": "XYZPDQBGS",
+    "artist": "The Left Rights",
+    "genre": "rock",
+    "duration": 200,
+    "bpm": 130
+  }
+]
