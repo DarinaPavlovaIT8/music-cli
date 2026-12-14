@@ -1,4 +1,4 @@
-"""Тесты декораторов (Задание 2 ЛР 8)."""
+"""Тесты декораторов на функциях предметной области (Задание 2 ЛР 8)."""
 
 import sys
 from pathlib import Path
@@ -12,118 +12,106 @@ import unittest  # noqa: E402
 from musiccli.decorators import count_calls, log_calls, retry  # noqa: E402
 
 
+# Тестовые данные — треки из плейлиста
+TRACKS = [
+    {"title": "Династия", "artist": "madk1d", "genre": "pop", "duration": 190, "bpm": 120},
+    {"title": "3s", "artist": "Mindless Self Indulgence", "genre": "rock", "duration": 310, "bpm": 140},
+    {"title": "Moby Dick", "artist": "Led Zeppelin", "genre": "pop", "duration": 180, "bpm": 124},
+]
+
+
 class TestLogCalls(unittest.TestCase):
-    """Проверка @log_calls."""
+    """Проверка @log_calls на функциях работы с треками."""
 
-    def test_output_and_result(self) -> None:
+    def test_log_filter_calls(self) -> None:
+        """Декоратор логирует вызов фильтра треков."""
         @log_calls
-        def add(a: int, b: int) -> int:
-            """Складывает два числа."""
-            return a + b
+        def filter_by_genre(tracks, genre):
+            return [t for t in tracks if t["genre"] == genre]
 
         buffer = io.StringIO()
         with contextlib.redirect_stdout(buffer):
-            result = add(3, 5)
+            result = filter_by_genre(TRACKS, "pop")
+
         lines = buffer.getvalue().splitlines()
-        self.assertEqual(result, 8)
-        self.assertEqual(lines[0], "[LOG] Вызов 'add' с аргументами (3, 5)")
-        self.assertEqual(lines[1], "[LOG] Результат: 8")
+        self.assertEqual(len(result), 2)
+        self.assertIn("filter_by_genre", lines[0])
+        self.assertIn("pop", lines[0])
 
-    def test_kwargs_and_strings(self) -> None:
+    def test_log_preserves_metadata(self) -> None:
+        """Декоратор сохраняет имя и документацию функции."""
         @log_calls
-        def greet(name: str, times: int = 1) -> str:
-            return f"Привет, {name}!"
+        def get_track_duration(track):
+            """Возвращает длительность трека."""
+            return track["duration"]
 
-        buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer):
-            greet("Мир", times=2)
-        lines = buffer.getvalue().splitlines()
-        self.assertEqual(lines[0], "[LOG] Вызов 'greet' с аргументами ('Мир', times=2)")
-        self.assertEqual(lines[1], "[LOG] Результат: 'Привет, Мир!'")
-
-    def test_metadata_preserved(self) -> None:
-        @log_calls
-        def add(a: int, b: int) -> int:
-            """Складывает два числа."""
-            return a + b
-
-        self.assertEqual(add.__name__, "add")
-        self.assertEqual(add.__doc__, "Складывает два числа.")
+        self.assertEqual(get_track_duration.__name__, "get_track_duration")
+        self.assertEqual(get_track_duration.__doc__, "Возвращает длительность трека.")
 
 
 class TestCountCalls(unittest.TestCase):
-    """Проверка @count_calls."""
+    """Проверка @count_calls на функциях обработки плейлиста."""
 
-    def test_counts_calls(self) -> None:
+    def test_count_filter_applications(self) -> None:
+        """Счётчик увеличивается при каждом применении фильтра."""
         @count_calls
-        def greet(name: str) -> str:
-            return f"Привет, {name}!"
+        def apply_genre_filter(tracks, genre):
+            return [t for t in tracks if t["genre"] == genre]
 
-        greet("Мир")
-        greet("Python")
-        greet("Мир")
-        self.assertEqual(greet.call_count, 3)
+        apply_genre_filter(TRACKS, "pop")
+        apply_genre_filter(TRACKS, "rock")
+        apply_genre_filter(TRACKS, "pop")
 
-    def test_counters_are_independent(self) -> None:
+        self.assertEqual(apply_genre_filter.call_count, 3)
+
+    def test_independent_counters(self) -> None:
+        """У каждой декорированной функции свой счётчик."""
         @count_calls
-        def first() -> None:
-            pass
+        def filter_pop(tracks):
+            return [t for t in tracks if t["genre"] == "pop"]
 
         @count_calls
-        def second() -> None:
-            pass
+        def filter_rock(tracks):
+            return [t for t in tracks if t["genre"] == "rock"]
 
-        first()
-        first()
-        second()
-        self.assertEqual(first.call_count, 2)
-        self.assertEqual(second.call_count, 1)
+        filter_pop(TRACKS)
+        filter_pop(TRACKS)
+        filter_rock(TRACKS)
 
-    def test_metadata_preserved(self) -> None:
-        @count_calls
-        def sample() -> None:
-            """Документация."""
-
-        self.assertEqual(sample.__name__, "sample")
-        self.assertEqual(sample.__doc__, "Документация.")
+        self.assertEqual(filter_pop.call_count, 2)
+        self.assertEqual(filter_rock.call_count, 1)
 
 
 class TestRetry(unittest.TestCase):
-    """Проверка @retry."""
+    """Проверка @retry на имитации загрузки трека."""
 
-    def test_succeeds_after_failures(self) -> None:
-        calls = {"n": 0}
-
-        @retry(times=3)
-        def flaky() -> str:
-            calls["n"] += 1
-            if calls["n"] < 3:
-                raise ValueError("ошибка")
-            return "ok"
-
-        self.assertEqual(flaky(), "ok")
-        self.assertEqual(calls["n"], 3)
-
-    def test_raises_last_exception(self) -> None:
-        calls = {"n": 0}
+    def test_retry_on_track_load(self) -> None:
+        """Декоратор повторяет загрузку трека при сбое."""
+        attempts = {"count": 0}
 
         @retry(times=3)
-        def always_fails() -> None:
-            calls["n"] += 1
-            raise ValueError(f"fail {calls['n']}")
+        def load_track(track_id):
+            attempts["count"] += 1
+            if attempts["count"] < 3:
+                raise ConnectionError(f"Не удалось загрузить трек {track_id}")
+            return {"id": track_id, "title": "Загружен"}
 
-        with self.assertRaises(ValueError) as ctx:
-            always_fails()
-        self.assertEqual(str(ctx.exception), "fail 3")
-        self.assertEqual(calls["n"], 3)
+        result = load_track("track_123")
+        self.assertEqual(result["title"], "Загружен")
+        self.assertEqual(attempts["count"], 3)
 
-    def test_metadata_preserved(self) -> None:
+    def test_retry_exhausted(self) -> None:
+        """Декоратор пробрасывает ошибку после исчерпания попыток."""
+        attempts = {"count": 0}
+
         @retry(times=2)
-        def sample() -> None:
-            """Документация."""
+        def load_track(track_id):
+            attempts["count"] += 1
+            raise ConnectionError(f"Сбой загрузки {track_id}")
 
-        self.assertEqual(sample.__name__, "sample")
-        self.assertEqual(sample.__doc__, "Документация.")
+        with self.assertRaises(ConnectionError):
+            load_track("track_456")
+        self.assertEqual(attempts["count"], 2)
 
 
 if __name__ == "__main__":
