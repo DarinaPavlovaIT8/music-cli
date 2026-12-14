@@ -1,0 +1,162 @@
+# music-cli
+
+![Python](https://img.shields.io/badge/python-3.10%2B-blue)
+![License](https://img.shields.io/badge/license-MIT-green)
+![Version](https://img.shields.io/badge/version-1.0.0-orange)
+
+Консольная утилита для обработки музыкального плейлиста: фильтрует треки по жанру, длительности и темпу (BPM), показывает историю операций и статистику. Построена на коде лабораторной работы № 8 (замыкания, декораторы, классы-анализатор и конвейер).
+
+Репозиторий: https://github.com/DarinaPavlovaIT8/music-cli
+
+## 1. Название и описание
+
+**music-cli** - CLI-утилита на `argparse`. Читает список треков из JSON-файла, пропускает его через конвейер фильтров и сохраняет результат. Ведёт журнал работы в `data/app.log`.
+
+## 2. Вариант ЛР 8 и предметная область
+
+- Вариант студента: **11** - **Closure_5**
+- Предметная область: **«Музыкальная библиотека (Playlist Manager)»**
+- Сущности: трек (`title`, `artist`, `genre`, `duration`, `bpm`), плейлист, фильтры треков
+- Тип данных на входе: `list[dict]`
+
+## 3. Формат входных данных
+
+Формат **`.json`**, потому что трек - это запись с несколькими полями (название, исполнитель, жанр, длительность, BPM), а такие данные естественно хранить в JSON.
+
+## 4. Структура проекта
+
+```
+music-cli/
+├── .gitignore
+├── LICENSE
+├── README.md
+├── REPORT.md
+├── requirements.txt
+├── main.py
+├── data/
+│   ├── input.json
+│   ├── output.json            (в .gitignore)
+│   └── app.log                (в .gitignore)
+├── examples/
+│   └── demo_usage.sh
+├── src/
+│   └── musiccli/
+│       ├── __init__.py
+│       ├── factories/         (Задание 1 ЛР8: фабрики-замыкания)
+│       │   ├── __init__.py
+│       │   └── transformers.py
+│       ├── decorators/        (Задание 2 ЛР8: log_calls, count_calls, retry)
+│       │   ├── __init__.py
+│       │   └── tools.py
+│       ├── analyzers/         (Задание 3 ЛР8: класс Playlist)
+│       │   ├── __init__.py
+│       │   └── analyzer.py
+│       └── pipeline/          (Задание 4 ЛР8: класс MusicPipeline)
+│           ├── __init__.py
+│           └── processor.py
+└── tests/
+    ├── __init__.py
+    ├── test_factories.py
+    ├── test_decorators.py
+    ├── test_analyzers.py
+    └── test_pipeline.py
+```
+
+## 5. Установка и требования
+
+- Python **3.10+**
+- Внешних зависимостей нет (только стандартная библиотека)
+
+```bash
+git clone https://github.com/DarinaPavlovaIT8/music-cli.git
+cd music-cli
+python3 -m venv .venv
+source .venv/bin/activate
+```
+
+Проверка импорта пакета из корня проекта:
+
+```bash
+PYTHONPATH=src python -c "from musiccli.factories import create_genre_filter; print('OK')"
+```
+
+## 6. Примеры запуска
+
+```bash
+# Справка
+python main.py --help
+
+# Режим process: только поп-треки, подробный вывод
+python main.py -i data/input.json -o data/output.json --mode process --genre pop -v
+
+# Режим process: треки до 200 секунд с BPM от 100 до 130
+python main.py -i data/input.json --mode process --max-duration 200 --min-bpm 100 --max-bpm 130
+
+# Режим analyze: рок-треки с BPM от 135 (история операций и размер)
+python main.py -i data/input.json --mode analyze --genre rock --min-bpm 135
+
+# Режим stats: сводная статистика
+python main.py -i data/input.json --mode stats
+
+# Фильтры не заданы: предупреждение, данные без изменений
+python main.py -i data/input.json --mode process
+```
+
+### Режимы
+
+| Режим | Что делает |
+|---|---|
+| `process` | Пропускает треки через конвейер `MusicPipeline`, результат сохраняет в `--output` |
+| `analyze` | Применяет фильтры через `Playlist`, выводит плейлист, историю операций и размер |
+| `stats` | Выводит 5 показателей: количество треков, диапазон длительности, диапазон BPM, уникальные жанры, суммарная длительность |
+
+### Коды выхода
+
+| Код | Ситуация |
+|---|---|
+| 0 | Успех (в том числе пустой входной файл — с предупреждением) |
+| 1 | Файл не найден, путь указывает на папку, нет прав на чтение |
+| 2 | Нет прав на запись выходного файла |
+| 3 | Битый JSON или неверная структура данных |
+
+## 7. Формат входного файла
+
+`data/input.json` — массив объектов. Обязательные поля: `title` (str), `artist` (str), `genre` (str), `duration` (секунды, число), `bpm` (число).
+
+```json
+[
+  {
+    "title": "Династия",
+    "artist": "madk1d",
+    "genre": "pop",
+    "duration": 190,
+    "bpm": 120
+  }
+]
+```
+
+## 8. Аргументы CLI
+
+| Аргумент | Короткий | Тип | Обязательный | По умолчанию | Назначение |
+|---|---|---|---|---|---|
+| `--input` | `-i` | str | да | — | путь к входному JSON-файлу |
+| `--output` | `-o` | str | нет | `data/output.json` | путь к выходному файлу (режим process) |
+| `--mode` | `-m` | str (`process`/`analyze`/`stats`) | нет | `process` | режим работы |
+| `--verbose` | `-v` | флаг | нет | `False` | подробный вывод (декоратор `@log_calls`, шаги конвейера) |
+| `--genre` | — | str | нет | `None` | оставить только треки этого жанра |
+| `--max-duration` | — | int | нет | `None` | оставить треки длительностью не более N секунд |
+| `--min-bpm` | — | int | нет | `None` | минимальный BPM (включительно) |
+| `--max-bpm` | — | int | нет | `None` | максимальный BPM (включительно) |
+| `--help` | `-h` | — | — | — | справка |
+
+Фильтры `--genre`, `--max-duration`, `--min-bpm`, `--max-bpm` работают в режимах `process` и `analyze`. Если не задан ни один фильтр, выводится предупреждение и данные возвращаются без изменений.
+
+## 9. Запуск тестов
+
+```bash
+python -m unittest discover tests -v
+```
+
+## 10. Автор
+
+Дарина Павлова, группа ИТ8. GitHub: [DarinaPavlovaIT8](https://github.com/DarinaPavlovaIT8)
