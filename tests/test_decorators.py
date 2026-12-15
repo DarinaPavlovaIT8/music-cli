@@ -5,8 +5,6 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import contextlib  # noqa: E402
-import io  # noqa: E402
 import unittest  # noqa: E402
 
 from musiccli.decorators import count_calls, log_calls, retry  # noqa: E402
@@ -29,14 +27,15 @@ class TestLogCalls(unittest.TestCase):
         def filter_by_genre(tracks, genre):
             return [t for t in tracks if t["genre"] == genre]
 
-        buffer = io.StringIO()
-        with contextlib.redirect_stdout(buffer):
+        with self.assertLogs("musiccli", level="DEBUG") as captured:
             result = filter_by_genre(TRACKS, "pop")
 
-        lines = buffer.getvalue().splitlines()
         self.assertEqual(len(result), 2)
-        self.assertIn("filter_by_genre", lines[0])
-        self.assertIn("pop", lines[0])
+        self.assertEqual(len(captured.records), 2)
+        self.assertTrue(all(r.levelname == "DEBUG" for r in captured.records))
+        first = captured.records[0].getMessage()
+        self.assertIn("filter_by_genre", first)
+        self.assertIn("pop", first)
 
     def test_log_preserves_metadata(self) -> None:
         """Декоратор сохраняет имя и документацию функции."""
@@ -96,9 +95,11 @@ class TestRetry(unittest.TestCase):
                 raise ConnectionError(f"Не удалось загрузить трек {track_id}")
             return {"id": track_id, "title": "Загружен"}
 
-        result = load_track("track_123")
+        with self.assertLogs("musiccli", level="WARNING") as captured:
+            result = load_track("track_123")
         self.assertEqual(result["title"], "Загружен")
         self.assertEqual(attempts["count"], 3)
+        self.assertEqual(len(captured.records), 2)  # две неудачные попытки
 
     def test_retry_exhausted(self) -> None:
         """Декоратор пробрасывает ошибку после исчерпания попыток."""
@@ -109,8 +110,9 @@ class TestRetry(unittest.TestCase):
             attempts["count"] += 1
             raise ConnectionError(f"Сбой загрузки {track_id}")
 
-        with self.assertRaises(ConnectionError):
-            load_track("track_456")
+        with self.assertLogs("musiccli", level="WARNING"):
+            with self.assertRaises(ConnectionError):
+                load_track("track_456")
         self.assertEqual(attempts["count"], 2)
 
 

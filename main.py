@@ -1,13 +1,11 @@
 """music-cli: консольная утилита для обработки музыкального плейлиста"""
 
 import argparse
-import contextlib
-import io
 import json
+import logging
 import sys
-from datetime import datetime
 from pathlib import Path
-from typing import Any, Callable, Dict, List, Optional, Sequence
+from typing import Any, Dict, List, Optional, Sequence
 
 sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
 
@@ -21,6 +19,9 @@ from musiccli.factories import (  # noqa: E402
     create_duration_filter,
     create_genre_filter,
 )
+from musiccli.logger import setup_logging  # noqa: E402
+
+logger = logging.getLogger("musiccli.cli")
 
 LOG_PATH = Path(__file__).resolve().parent / "data" / "app.log"
 
@@ -42,28 +43,10 @@ class DataFormatError(ValueError):
     """Входной файл имеет неверный формат или структуру."""
 
 
-def write_log(level: str, message: str) -> None:
-    """Дописывает строку в data/app.log: [YYYY-MM-DD HH:MM:SS] [LEVEL] сообщение."""
-    timestamp = datetime.now().strftime("%Y-%m-%d %H:%M:%S")
-    try:
-        LOG_PATH.parent.mkdir(parents=True, exist_ok=True)
-        with LOG_PATH.open("a", encoding="utf-8") as log_file:
-            log_file.write(f"[{timestamp}][{level}] {message}\n")
-    except OSError as exc:
-        print(f"Предупреждение: не удалось записать журнал: {exc}", file=sys.stderr)
-
-
-def warn(message: str) -> None:
-    """Выводит предупреждение и пишет его в журнал."""
-    print(f"Предупреждение: {message}", file=sys.stderr)
-    write_log("WARNING", message)
-
-
 def fail(message: str, code: int) -> int:
-    """Выводит сообщение об ошибке, пишет в журнал, возвращает код выхода."""
-    print(f"Ошибка: {message}", file=sys.stderr)
-    write_log("ERROR", message)
-    write_log("ERROR", f"Завершение работы с кодом {code}")
+    """Логирует ошибку (ERROR) и возвращает код выхода."""
+    logger.error(message)
+    logger.debug("Завершение работы с кодом %d", code)
     return code
 
 
@@ -94,7 +77,7 @@ def load_data(path: Path) -> List[Track]:
     except UnicodeDecodeError as exc:
         raise DataFormatError("файл не в кодировке UTF-8") from exc
     if not text.strip():
-        warn(f"файл пустой: {path}. Продолжаю с пустыми данными")
+        logger.warning("Файл пустой: %s. Продолжаю с пустыми данными", path)
         return []
     try:
         raw = json.loads(text)
@@ -139,7 +122,7 @@ def parse_args(argv: Optional[Sequence[str]] = None) -> argparse.Namespace:
     )
     parser.add_argument(
         "-v", "--verbose", action="store_true",
-        help="подробный вывод: вызовы функций и шаги конвейера",
+        help="подробный вывод в консоль (уровень DEBUG): вызовы функций и шаги конвейера",
     )
     parser.add_argument(
         "--genre", type=str, default=None,
@@ -178,21 +161,13 @@ def mode_process(data: List[Track], args: argparse.Namespace) -> List[Track]:
     """Собирает конвейер из фабрик по аргументам и применяет его."""
     filters = build_filters(args)
     if not filters:
-        warn("Фильтры не заданы — возвращаю исходные данные")
+        logger.warning("Фильтры не заданы — возвращаю исходные данные")
         return data
     pipeline = MusicPipeline(filters)
-    process: Callable[[List[Track]], List[Track]] = (
-        log_calls(pipeline.process) if args.verbose else pipeline.process
-    )
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
-        result = process(data)
-    output = buffer.getvalue()
-    if args.verbose:
-        print(output, end="")
-    for line in output.splitlines():
-        if line.startswith("Шаг"):
-            write_log("INFO", f"Конвейер: {line}")
+    # log_calls пишет вызов и результат на уровне DEBUG;
+    # в консоли это видно только с флагом -v, в файл пишется всегда
+    result = log_calls(pipeline.process)(data)
+    logger.info("Конвейер завершён: %d -> %d треков", len(data), len(result))
     return result
 
 
@@ -201,20 +176,17 @@ def mode_analyze(data: List[Track], args: argparse.Namespace) -> None:
     playlist = Playlist(data)
     filters = build_filters(args)
     if not filters:
-        warn("Фильтры не заданы — плейлист остаётся без изменений")
+        logger.warning("Фильтры не заданы — плейлист остаётся без изменений")
     for track_filter in filters:
-        step = log_calls(track_filter) if args.verbose else track_filter
-        playlist(step)
-        write_log(
-            "INFO",
-            f"Применён фильтр: {track_filter.__name__} -> {len(playlist)} треков",
+        playlist(log_calls(track_filter))
+        logger.info(
+            "Применён фильтр: %s -> %d треков", track_filter.__name__, len(playlist)
         )
     print(playlist)
     print(f"История операций: {playlist.history()}")
     print(f"Размер плейлиста: {len(playlist)} треков")
-    write_log(
-        "INFO",
-        f"Анализ завершён: история {playlist.history()}, размер {len(playlist)}",
+    logger.info(
+        "Анализ завершён: история %s, размер %d", playlist.history(), len(playlist)
     )
 
 
@@ -223,15 +195,16 @@ def mode_stats(data: List[Track], args: argparse.Namespace) -> None:
     stats = compute_stats(Playlist(data))
     for label, value in stats.items():
         print(f"{label}: {value}")
-    write_log("INFO", f"Статистика: {stats}")
+    logger.info("Статистика: %s", stats)
 
 
 def main(argv: Optional[Sequence[str]] = None) -> int:
     """Точка входа: связывает аргументы, ввод-вывод и пакет musiccli."""
     args = parse_args(argv)
-    write_log("INFO", f"Запуск music-cli версии {__version__}")
-    write_log("INFO", f"Режим: {args.mode}")
-    write_log("INFO", f"Аргументы: {vars(args)}")
+    setup_logging(LOG_PATH, verbose=args.verbose)
+    logger.info("Запуск music-cli версии %s", __version__)
+    logger.info("Режим: %s", args.mode)
+    logger.debug("Аргументы: %s", vars(args))
     input_path = Path(args.input)
     output_path = Path(args.output)
 
@@ -255,7 +228,7 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
         return fail(
             f"Не удалось прочитать файл {input_path}: {exc}", EXIT_INPUT_ERROR
         )
-    write_log("INFO", f"Загружен файл: {input_path} ({len(data)} записей)")
+    logger.info("Загружен файл: %s (%d записей)", input_path, len(data))
 
     if args.mode == "process":
         result = mode_process(data, args)
@@ -267,14 +240,14 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
                 f"Не удалось записать файл {output_path}: {reason}",
                 EXIT_OUTPUT_ERROR,
             )
-        write_log("INFO", f"Результат сохранён: {output_path} ({len(result)} записей)")
+        logger.info("Результат сохранён: %s (%d записей)", output_path, len(result))
         print(f"Готово: сохранено {len(result)} треков в {output_path}")
     elif args.mode == "analyze":
         mode_analyze(data, args)
     else:
         mode_stats(data, args)
 
-    write_log("INFO", "Завершение работы с кодом 0")
+    logger.debug("Завершение работы с кодом 0")
     return EXIT_OK
 
 

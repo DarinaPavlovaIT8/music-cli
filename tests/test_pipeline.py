@@ -5,8 +5,7 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
 
-import contextlib  # noqa: E402
-import io  # noqa: E402
+import logging  # noqa: E402
 import unittest  # noqa: E402
 
 from musiccli.factories import (  # noqa: E402
@@ -30,11 +29,12 @@ TRACKS = [dict(zip(_KEYS, row)) for row in _RAW]
 
 
 def run_quietly(pipeline: MusicPipeline, tracks: list) -> tuple:
-    """Запускает process, возвращает (результат, напечатанный текст)."""
-    buffer = io.StringIO()
-    with contextlib.redirect_stdout(buffer):
+    """Запускает process, возвращает (результат, текст DEBUG-сообщений лога)."""
+    with unittest.TestCase().assertLogs("musiccli", level="DEBUG") as captured:
         result = pipeline.process(tracks)
-    return result, buffer.getvalue()
+        # assertLogs требует хотя бы одну запись; для пустого конвейера добавим служебную
+        logging.getLogger("musiccli").debug("конец")
+    return result, "\n".join(r.getMessage() for r in captured.records)
 
 
 class TestMusicPipeline(unittest.TestCase):
@@ -64,6 +64,11 @@ class TestMusicPipeline(unittest.TestCase):
         result_b, _ = run_quietly(MusicPipeline([reverse, first_two]), TRACKS)
         self.assertEqual([t["title"] for t in result_a], ["3s", "Династия"])
         self.assertEqual([t["title"] for t in result_b], ["XYZPDQBGS", "Moby Dick"])
+
+    def test_process_steps_are_debug_level(self) -> None:
+        with self.assertLogs("musiccli", level="DEBUG") as captured:
+            MusicPipeline([self.pop]).process(TRACKS)
+        self.assertEqual([r.levelname for r in captured.records], ["DEBUG"])
 
     def test_process_empty_data(self) -> None:
         result, _ = run_quietly(MusicPipeline([self.pop]), [])

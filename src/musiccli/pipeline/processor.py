@@ -1,8 +1,20 @@
 """Класс MusicPipeline (Задание 4)"""
 
+import logging
 from typing import Iterable, Iterator, List
 
 from musiccli.factories.transformers import Track, TrackFilter
+
+logger = logging.getLogger(__name__)
+
+PREVIEW_TITLES = 5
+
+
+def _preview(tracks: List[Track]) -> str:
+    """Короткий список названий: первые PREVIEW_TITLES и количество остальных."""
+    titles = [t["title"] for t in tracks[:PREVIEW_TITLES]]
+    rest = len(tracks) - len(titles)
+    return f"{titles} и ещё {rest}" if rest > 0 else str(titles)
 
 
 class MusicPipeline:
@@ -13,12 +25,14 @@ class MusicPipeline:
         self._filters = list(filters)
 
     def process(self, tracks: List[Track]) -> List[Track]:
-        """Применяет все фильтры по порядку, печатая промежуточные результаты."""
+        """Применяет все фильтры по порядку, логируя (DEBUG) каждый шаг."""
         current = tracks
         for i, f in enumerate(self._filters, 1):
             current = f(current)
-            titles = [t["title"] for t in current]
-            print(f"Шаг {i}: {f.__name__} -> {len(current)} треков: {titles}")
+            logger.debug(
+                "Шаг %d: %s -> %d треков: %s",
+                i, f.__name__, len(current), _preview(current),
+            )
         return current
 
     def __len__(self) -> int:

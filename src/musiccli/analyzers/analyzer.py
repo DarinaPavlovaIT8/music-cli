@@ -1,8 +1,11 @@
 """Класс Playlist (Задание 3 ЛР 8) и сводная статистика для режима stats."""
 
+import logging
 from typing import Dict, List
 
 from musiccli.factories.transformers import Track, TrackFilter
+
+logger = logging.getLogger(__name__)
 
 
 class Playlist:
@@ -15,8 +18,13 @@ class Playlist:
 
     def __call__(self, filter_func: TrackFilter) -> "Playlist":
         """Применяет фильтр к трекам и записывает его имя в историю."""
+        before = len(self._tracks)
         self._tracks = filter_func(self._tracks)
         self._history.append(filter_func.__name__)
+        logger.debug(
+            "Плейлист: %s, %d -> %d треков",
+            filter_func.__name__, before, len(self._tracks),
+        )
         return self
 
     def __len__(self) -> int:
