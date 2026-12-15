@@ -10,7 +10,7 @@
 
 ## 1. Название и описание
 
-**music-cli** - CLI-утилита на `argparse`. Читает список треков из JSON-файла, пропускает его через конвейер фильтров и сохраняет результат. Ведёт журнал работы в `data/app.log`.
+**music-cli** - CLI-утилита на `argparse`. Читает список треков из JSON-файла, пропускает его через конвейер фильтров и сохраняет результат. Ведёт журнал работы через модуль `logging` в консоль и в файл `data/app.log`.
 
 ## 2. Вариант ЛР 8 и предметная область
 
@@ -30,18 +30,27 @@ music-cli/
 ├── .gitignore
 ├── LICENSE
 ├── README.md
-├── REPORT.md
+├── REPORT.md                  (отчёт ЛР 10)
+├── REPORT_DEBUGGING.md        (отчёт об отладке, ЛР 11)
+├── REPORT_PROFILING.md        (отчёт о профилировании, ЛР 11)
 ├── requirements.txt
 ├── main.py
 ├── data/
 │   ├── input.json
 │   ├── output.json            (в .gitignore)
 │   └── app.log                (в .gitignore)
+├── debug/
+│   ├── closure_5_buggy.py     (багнутый скрипт варианта Closure_5)
+│   └── closure_5_fixed.py     (исправленная версия)
+├── profiling/
+│   ├── run_profile.py         (cProfile + timeit)
+│   └── results/               (результаты; *.prof в .gitignore)
 ├── examples/
 │   └── demo_usage.sh
 ├── src/
 │   └── musiccli/
 │       ├── __init__.py
+│       ├── logger.py          (setup_logging: консоль + файл)
 │       ├── factories/         (Задание 1 ЛР8: фабрики-замыкания)
 │       │   ├── __init__.py
 │       │   └── transformers.py
@@ -59,7 +68,9 @@ music-cli/
     ├── test_factories.py
     ├── test_decorators.py
     ├── test_analyzers.py
-    └── test_pipeline.py
+    ├── test_pipeline.py
+    ├── test_logger.py
+    └── test_debug_fixed.py
 ```
 
 ## 5. Установка и требования
@@ -142,7 +153,7 @@ python main.py -i data/input.json --mode process
 | `--input` | `-i` | str | да | — | путь к входному JSON-файлу |
 | `--output` | `-o` | str | нет | `data/output.json` | путь к выходному файлу (режим process) |
 | `--mode` | `-m` | str (`process`/`analyze`/`stats`) | нет | `process` | режим работы |
-| `--verbose` | `-v` | флаг | нет | `False` | подробный вывод (декоратор `@log_calls`, шаги конвейера) |
+| `--verbose` | `-v` | флаг | нет | `False` | в консоли показывать уровень DEBUG (вызовы `@log_calls`, шаги конвейера); без флага — только INFO и выше |
 | `--genre` | — | str | нет | `None` | оставить только треки этого жанра |
 | `--max-duration` | — | int | нет | `None` | оставить треки длительностью не более N секунд |
 | `--min-bpm` | — | int | нет | `None` | минимальный BPM (включительно) |
@@ -157,6 +168,88 @@ python main.py -i data/input.json --mode process
 python -m unittest discover tests -v
 ```
 
-## 10. Автор
+Тесты включают проверки логирования (`test_logger.py`) и исправленного скрипта отладки (`test_debug_fixed.py`).
+
+## 10. Логирование
+
+Все `print()` в пакете `src/musiccli/` заменены на модуль `logging` (`print` остался только в `main.py` для вывода результата пользователю: плейлист, статистика, «Готово»). Настройка — в [`src/musiccli/logger.py`](src/musiccli/logger.py), функция `setup_logging(log_file, verbose)`.
+
+| Уровень | Когда используется | Пример |
+|---|---|---|
+| `DEBUG` | детали работы: аргументы, вызовы `@log_calls`, шаги конвейера | `Шаг 1: genre_filter(pop) -> 3 треков: [...]` |
+| `INFO` | основные события | `Загружен файл: data/input.json (8 записей)` |
+| `WARNING` | нештатное, но не критичное | `Фильтры не заданы — возвращаю исходные данные`, `Файл пустой` |
+| `ERROR` | ошибка, после которой программа завершается с кодом ≠ 0 | `Файл не найден: data/missing.json` |
+
+- **Консоль** (stderr): без `-v` — `INFO` и выше, с `-v` — все сообщения, включая `DEBUG`.
+- **Файл** `data/app.log`: всегда пишется **всё** (`DEBUG` и выше), режим дозаписи `"a"`, кодировка UTF-8. Файл ротируется (`RotatingFileHandler`, 1 МБ, 3 резервные копии).
+- **Формат:** `[YYYY-MM-DD HH:MM:SS] [LEVEL] сообщение`.
+
+```bash
+python main.py -i data/input.json --mode process --genre pop        # в консоли только INFO+
+python main.py -i data/input.json --mode process --genre pop -v     # в консоли и DEBUG
+cat data/app.log                                                    # полный журнал
+```
+
+Декоратор `@log_calls` пишет вызов и результат через `logger.debug()`, `MusicPipeline.process()` логирует каждый шаг через `logger.debug()`, `@retry` пишет неудачные попытки через `logger.warning()`.
+
+## 11. Отладка
+
+Для этапа 2 ЛР 11 найдены и исправлены 7 багов в скрипте варианта Closure_5 (`debug/closure_5_buggy.py` → `debug/closure_5_fixed.py`). Таблица багов — в [REPORT_DEBUGGING.md](REPORT_DEBUGGING.md); правильность исправлений проверяет `tests/test_debug_fixed.py`.
+
+Как запускать отладчик:
+
+| Среда | Точка останова | Запуск отладки |
+|---|---|---|
+| VS Code | клик слева от номера строки (красная точка) | `F5` (конфигурация «Python File») |
+| PyCharm | клик слева от номера строки | `Shift + F9` |
+| pdb | вставить `import pdb; pdb.set_trace()` (или `breakpoint()`) | `python debug/closure_5_buggy.py` в терминале |
+
+Основные действия: `F10` — Step Over (шаг без захода в функцию), `F11` — Step Into (зайти в функцию), `Shift+F11` — Step Out, панели Variables / Watch — значения переменных. В `pdb`: `n` (next), `s` (step), `c` (continue), `p выражение` (print), `l` (list), `q` (quit).
+
+Отладку проекта с аргументами командной строки в VS Code удобно запускать так (`.vscode/launch.json`, папка в `.gitignore`):
+
+```json
+{
+  "configurations": [{
+    "name": "music-cli process",
+    "type": "debugpy",
+    "request": "launch",
+    "program": "${workspaceFolder}/main.py",
+    "args": ["-i", "data/input.json", "--mode", "process", "--genre", "pop", "-v"]
+  }]
+}
+```
+
+## 12. Профилирование
+
+Отчёт с результатами и рекомендациями — [REPORT_PROFILING.md](REPORT_PROFILING.md).
+
+```bash
+# cProfile из командной строки (сортировка по накопленному времени)
+python -m cProfile -s cumulative main.py -i data/input.json --mode process --genre pop
+
+# сохранить дамп и открыть через pstats
+python -m cProfile -o profiling/results/process.prof main.py -i data/input.json --mode process --genre pop
+python -m pstats profiling/results/process.prof
+
+# полный набор замеров (cProfile + timeit) на 50 000 сгенерированных треков
+python profiling/run_profile.py
+python profiling/run_profile.py 200000    # другой размер набора
+```
+
+Пример замера через `timeit`:
+
+```python
+import timeit
+from musiccli.factories import create_genre_filter
+
+time = timeit.timeit(lambda: create_genre_filter("pop")(tracks), number=1000)
+print(f"Время 1000 вызовов genre_filter: {time:.4f} сек")
+```
+
+Файлы `*.prof` и `*.out` исключены из репозитория через `.gitignore`.
+
+## 13. Автор
 
 Дарина Павлова, группа ИТ8. GitHub: [DarinaPavlovaIT8](https://github.com/DarinaPavlovaIT8)
