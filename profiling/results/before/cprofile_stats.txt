@@ -1,0 +1,28 @@
+         601851 function calls (601850 primitive calls) in 0.154 seconds
+
+   Ordered by: cumulative time
+   List reduced from 243 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.004    0.004    0.154    0.154 /home/claude/music-cli-main/profiling/run_profile.py:58(run_cli)
+        1    0.000    0.000    0.150    0.150 /home/claude/music-cli-main/main.py:201(main)
+        1    0.000    0.000    0.136    0.136 /home/claude/music-cli-main/main.py:71(load_data)
+        1    0.062    0.062    0.104    0.104 /home/claude/music-cli-main/main.py:53(validate_tracks)
+   550124    0.037    0.000    0.037    0.000 {built-in method builtins.isinstance}
+        1    0.000    0.000    0.028    0.028 /usr/lib/python3.12/json/__init__.py:299(loads)
+        1    0.000    0.000    0.028    0.028 /usr/lib/python3.12/json/decoder.py:332(decode)
+        1    0.028    0.028    0.028    0.028 /usr/lib/python3.12/json/decoder.py:343(raw_decode)
+        1    0.001    0.001    0.012    0.012 /home/claude/music-cli-main/main.py:193(mode_stats)
+        1    0.008    0.008    0.011    0.011 /home/claude/music-cli-main/src/musiccli/analyzers/analyzer.py:50(compute_stats)
+        1    0.000    0.000    0.005    0.005 /usr/lib/python3.12/pathlib.py:1024(read_text)
+        1    0.003    0.003    0.005    0.005 {method 'read' of '_io.TextIOWrapper' objects}
+    50001    0.004    0.000    0.004    0.000 {method 'items' of 'dict' objects}
+        1    0.000    0.000    0.002    0.002 <frozen codecs>:319(decode)
+        1    0.002    0.002    0.002    0.002 {built-in method _codecs.utf_8_decode}
+       13    0.001    0.000    0.001    0.000 {built-in method builtins.min}
+       12    0.001    0.000    0.001    0.000 {built-in method builtins.max}
+        6    0.000    0.000    0.001    0.000 /usr/lib/python3.12/logging/__init__.py:1660(_log)
+        4    0.000    0.000    0.001    0.000 /usr/lib/python3.12/logging/__init__.py:1529(info)
+        6    0.000    0.000    0.001    0.000 /usr/lib/python3.12/logging/__init__.py:1686(handle)
+
+

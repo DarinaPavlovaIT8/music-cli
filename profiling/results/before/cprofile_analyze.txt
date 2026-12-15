@@ -1,0 +1,28 @@
+         603376 function calls (603371 primitive calls) in 0.182 seconds
+
+   Ordered by: cumulative time
+   List reduced from 261 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.003    0.003    0.182    0.182 /home/claude/music-cli-main/profiling/run_profile.py:58(run_cli)
+        1    0.000    0.000    0.179    0.179 /home/claude/music-cli-main/main.py:201(main)
+        1    0.000    0.000    0.126    0.126 /home/claude/music-cli-main/main.py:71(load_data)
+        1    0.056    0.056    0.094    0.094 /home/claude/music-cli-main/main.py:53(validate_tracks)
+        1    0.000    0.000    0.052    0.052 /home/claude/music-cli-main/main.py:174(mode_analyze)
+        3    0.000    0.000    0.050    0.017 /home/claude/music-cli-main/src/musiccli/analyzers/analyzer.py:19(__call__)
+        3    0.000    0.000    0.049    0.016 /home/claude/music-cli-main/src/musiccli/decorators/tools.py:26(wrapper)
+        6    0.044    0.007    0.044    0.007 /home/claude/music-cli-main/src/musiccli/decorators/tools.py:12(_format_arg)
+       16    0.000    0.000    0.034    0.002 {method 'join' of 'str' objects}
+        6    0.000    0.000    0.034    0.006 /home/claude/music-cli-main/src/musiccli/decorators/tools.py:28(<genexpr>)
+   550187    0.033    0.000    0.034    0.000 {built-in method builtins.isinstance}
+        1    0.000    0.000    0.028    0.028 /usr/lib/python3.12/json/__init__.py:299(loads)
+        1    0.000    0.000    0.028    0.028 /usr/lib/python3.12/json/decoder.py:332(decode)
+        1    0.028    0.028    0.028    0.028 /usr/lib/python3.12/json/decoder.py:343(raw_decode)
+        1    0.000    0.000    0.004    0.004 /usr/lib/python3.12/pathlib.py:1024(read_text)
+        1    0.002    0.002    0.004    0.004 {method 'read' of '_io.TextIOWrapper' objects}
+    50003    0.004    0.000    0.004    0.000 {method 'items' of 'dict' objects}
+        1    0.002    0.002    0.002    0.002 /home/claude/music-cli-main/src/musiccli/factories/transformers.py:11(genre_filter)
+       18    0.000    0.000    0.002    0.000 /usr/lib/python3.12/logging/__init__.py:1660(_log)
+        1    0.000    0.000    0.002    0.002 <frozen codecs>:319(decode)
+
+

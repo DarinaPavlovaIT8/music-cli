@@ -1,0 +1,28 @@
+         812127 function calls (812052 primitive calls) in 0.280 seconds
+
+   Ordered by: cumulative time
+   List reduced from 414 to 20 due to restriction <20>
+
+   ncalls  tottime  percall  cumtime  percall filename:lineno(function)
+        1    0.005    0.005    0.280    0.280 /home/claude/music-cli-main/profiling/run_profile.py:58(run_cli)
+        1    0.000    0.000    0.275    0.275 /home/claude/music-cli-main/main.py:201(main)
+        1    0.000    0.000    0.181    0.181 /home/claude/music-cli-main/main.py:71(load_data)
+        1    0.080    0.080    0.134    0.134 /home/claude/music-cli-main/main.py:53(validate_tracks)
+   585972    0.052    0.000    0.052    0.000 {built-in method builtins.isinstance}
+        1    0.000    0.000    0.046    0.046 /home/claude/music-cli-main/main.py:91(save_data)
+        1    0.000    0.000    0.045    0.045 /usr/lib/python3.12/json/__init__.py:183(dumps)
+        1    0.004    0.004    0.045    0.045 /usr/lib/python3.12/json/encoder.py:183(encode)
+        1    0.000    0.000    0.043    0.043 /home/claude/music-cli-main/main.py:160(mode_process)
+        1    0.000    0.000    0.043    0.043 /home/claude/music-cli-main/src/musiccli/decorators/tools.py:26(wrapper)
+        1    0.000    0.000    0.041    0.041 /usr/lib/python3.12/json/__init__.py:299(loads)
+        1    0.000    0.000    0.041    0.041 /usr/lib/python3.12/json/decoder.py:332(decode)
+        1    0.041    0.041    0.041    0.041 /usr/lib/python3.12/json/decoder.py:343(raw_decode)
+    50283    0.010    0.000    0.041    0.000 /usr/lib/python3.12/json/encoder.py:414(_iterencode)
+        2    0.037    0.019    0.037    0.019 /home/claude/music-cli-main/src/musiccli/decorators/tools.py:12(_format_arg)
+       41    0.000    0.000    0.036    0.001 {method 'join' of 'str' objects}
+        2    0.000    0.000    0.035    0.018 /home/claude/music-cli-main/src/musiccli/decorators/tools.py:28(<genexpr>)
+    50283    0.010    0.000    0.031    0.000 /usr/lib/python3.12/json/encoder.py:278(_iterencode_list)
+    50280    0.013    0.000    0.019    0.000 /usr/lib/python3.12/json/encoder.py:334(_iterencode_dict)
+    52102    0.006    0.000    0.006    0.000 {method 'items' of 'dict' objects}
+
+
