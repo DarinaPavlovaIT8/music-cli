@@ -1,25 +1,25 @@
 """music-cli: консольная утилита для обработки музыкального плейлиста"""
 
-import argparse
-import json
-import logging
+import argparse#Принимает аргументы из терминала (-i, --genre, -v) и генерирует справку --help
+import json#Читает input.json и пишет output.json
+import logging#Стандартный модуль логирования
 import sys
-from pathlib import Path
+from pathlib import Path#Работает с путями файлов
 from typing import Any, Dict, List, Optional, Sequence
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "src"))#
 
-from musiccli import MusicPipeline, Playlist, __version__  # noqa: E402
-from musiccli.analyzers import compute_stats  # noqa: E402
-from musiccli.decorators import log_calls  # noqa: E402
-from musiccli.factories import (  # noqa: E402
+from musiccli import MusicPipeline, Playlist, __version__
+from musiccli.analyzers import compute_stats
+from musiccli.decorators import log_calls
+from musiccli.factories import (
     Track,
     TrackFilter,
     create_bpm_filter,
     create_duration_filter,
     create_genre_filter,
 )
-from musiccli.logger import setup_logging  # noqa: E402
+from musiccli.logger import setup_logging  #
 
 logger = logging.getLogger("musiccli.cli")
 

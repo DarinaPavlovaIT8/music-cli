@@ -3,6 +3,7 @@
 ![Python](https://img.shields.io/badge/python-3.10%2B-blue)
 ![License](https://img.shields.io/badge/license-MIT-green)
 ![Version](https://img.shields.io/badge/version-1.0.0-orange)
+![Tests](https://github.com/DarinaPavlovaIT8/music-cli/actions/workflows/tests.yml/badge.svg)
 
 Консольная утилита для обработки музыкального плейлиста: фильтрует треки по жанру, длительности и темпу (BPM), показывает историю операций и статистику. Построена на коде лабораторной работы № 8 (замыкания, декораторы, классы-анализатор и конвейер).
 
@@ -33,7 +34,11 @@ music-cli/
 ├── REPORT.md                  (отчёт ЛР 10)
 ├── REPORT_DEBUGGING.md        (отчёт об отладке, ЛР 11)
 ├── REPORT_PROFILING.md        (отчёт о профилировании, ЛР 11)
-├── requirements.txt
+├── REPORT_COVERAGE.md         (отчёт о покрытии кода, ЛР 12)
+├── requirements.txt           (pytest, coverage)
+├── pytest.ini                 (настройки pytest)
+├── .coveragerc                (настройки coverage)
+├── .github/workflows/tests.yml (CI: pytest + coverage)
 ├── main.py
 ├── data/
 │   ├── input.json
@@ -65,10 +70,13 @@ music-cli/
 │           └── processor.py
 └── tests/
     ├── __init__.py
+    ├── conftest.py            (общие фикстуры)
     ├── test_factories.py
     ├── test_decorators.py
     ├── test_analyzers.py
     ├── test_pipeline.py
+    ├── test_edge_cases.py     (граничные случаи, pytest.raises)
+    ├── test_cli.py            (интеграционные тесты main.py, коды выхода)
     ├── test_logger.py
     └── test_debug_fixed.py
 ```
@@ -76,13 +84,15 @@ music-cli/
 ## 5. Установка и требования
 
 - Python **3.10+**
-- Внешних зависимостей нет (только стандартная библиотека)
+- Для работы утилиты внешних зависимостей нет (только стандартная библиотека)
+- Для тестов нужны `pytest` и `coverage` (см. `requirements.txt`)
 
 ```bash
 git clone https://github.com/DarinaPavlovaIT8/music-cli.git
 cd music-cli
 python3 -m venv .venv
 source .venv/bin/activate
+pip install -r requirements.txt
 ```
 
 Проверка импорта пакета из корня проекта:
@@ -162,15 +172,52 @@ python main.py -i data/input.json --mode process
 
 Фильтры `--genre`, `--max-duration`, `--min-bpm`, `--max-bpm` работают в режимах `process` и `analyze`. Если не задан ни один фильтр, выводится предупреждение и данные возвращаются без изменений.
 
-## 9. Запуск тестов
+## 9. Тестирование
+
+Тесты написаны на **pytest** (ЛР 12): фикстуры (`tests/conftest.py`), параметризация (`@pytest.mark.parametrize`), `pytest.raises`, встроенные фикстуры `tmp_path`, `caplog`, `capsys`, `monkeypatch`.
 
 ```bash
-python -m unittest discover tests -v
+pip install -r requirements.txt       # pytest и coverage
+
+pytest tests/ -v                      # все тесты
+pytest tests/test_factories.py -v     # только фабрики
+pytest tests/ -k "retry" -v           # тесты по имени
 ```
 
-Тесты включают проверки логирования (`test_logger.py`) и исправленного скрипта отладки (`test_debug_fixed.py`).
+| Файл | Что проверяет |
+|---|---|
+| `test_factories.py` | фабрики `create_*_filter`, `create_pipeline`; параметризация, границы, независимость фильтров |
+| `test_decorators.py` | `@log_calls`, `@count_calls`, `@retry`, сохранение метаданных (`functools.wraps`) |
+| `test_analyzers.py` | `Playlist`: `__len__`, `__call__`, `__str__`, `history()`; `compute_stats` |
+| `test_pipeline.py` | `MusicPipeline`: `process()`, `__len__`, `__iter__`, логирование шагов |
+| `test_edge_cases.py` | пустые данные, один элемент, отсутствующий ключ, битый JSON, несуществующий файл |
+| `test_cli.py` | интеграция `main.py`: коды выхода 0/1/2/3, флаг `--verbose`, запуск через `subprocess` |
+| `test_logger.py` | `setup_logging`: уровни, формат, дозапись, ротация |
+| `test_debug_fixed.py` | исправленный скрипт отладки (старые тесты `unittest`, pytest запускает их сам) |
 
-## 10. Логирование
+Каждый тест независим: фикстура `sample_tracks` отдаёт свежий список, логгер `musiccli` очищается автоматически, лог CLI-тестов пишется во временную папку.
+
+**TDD (бонус Б1).** Функция `create_artist_filter` добавлена по циклу «красный → зелёный → рефакторинг», описание — в [REPORT_COVERAGE.md](REPORT_COVERAGE.md).
+
+**CI (бонус Б5).** При каждом `push` GitHub Actions (`.github/workflows/tests.yml`) запускает `pytest` и `coverage`; статус виден в бейдже `Tests` вверху README.
+
+## 10. Покрытие кода
+
+```bash
+coverage run -m pytest tests/ -v   # запуск тестов с измерением покрытия
+coverage report                    # таблица в терминале (порог 70% задан в .coveragerc)
+coverage html                      # HTML-отчёт: открыть htmlcov/index.html
+```
+
+Результат (подробный вывод и анализ — в [REPORT_COVERAGE.md](REPORT_COVERAGE.md)):
+
+```
+TOTAL                                           301      0   100%
+```
+
+Настройки в `.coveragerc`: измеряется код проекта (`main.py` и `src/`), тесты, `debug/` и `profiling/` исключены; блок `if __name__ == "__main__":` не учитывается.
+
+## 11. Логирование
 
 Все `print()` в пакете `src/musiccli/` заменены на модуль `logging` (`print` остался только в `main.py` для вывода результата пользователю: плейлист, статистика, «Готово»). Настройка — в [`src/musiccli/logger.py`](src/musiccli/logger.py), функция `setup_logging(log_file, verbose)`.
 
@@ -193,7 +240,7 @@ cat data/app.log                                                    # полны
 
 Декоратор `@log_calls` пишет вызов и результат через `logger.debug()`, `MusicPipeline.process()` логирует каждый шаг через `logger.debug()`, `@retry` пишет неудачные попытки через `logger.warning()`.
 
-## 11. Отладка
+## 12. Отладка
 
 Для этапа 2 ЛР 11 найдены и исправлены 7 багов в скрипте варианта Closure_5 (`debug/closure_5_buggy.py` → `debug/closure_5_fixed.py`). Таблица багов — в [REPORT_DEBUGGING.md](REPORT_DEBUGGING.md); правильность исправлений проверяет `tests/test_debug_fixed.py`.
 
@@ -221,7 +268,7 @@ cat data/app.log                                                    # полны
 }
 ```
 
-## 12. Профилирование
+## 13. Профилирование
 
 Отчёт с результатами и рекомендациями — [REPORT_PROFILING.md](REPORT_PROFILING.md).
 
@@ -250,6 +297,6 @@ print(f"Время 1000 вызовов genre_filter: {time:.4f} сек")
 
 Файлы `*.prof` и `*.out` исключены из репозитория через `.gitignore`.
 
-## 13. Автор
+## 14. Автор
 
 Дарина Павлова, группа ИТ8. GitHub: [DarinaPavlovaIT8](https://github.com/DarinaPavlovaIT8)

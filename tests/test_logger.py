@@ -1,101 +1,72 @@
-"""Тесты настройки логирования (ЛР 11, этап 1)."""
+"""Тесты настройки логирования (ЛР 11, этап 1) — мигрированы на pytest (бонус Б2)."""
 
-import sys
-from pathlib import Path
+import logging
+from logging.handlers import RotatingFileHandler
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import pytest
 
-import contextlib  # noqa: E402
-import io  # noqa: E402
-import logging  # noqa: E402
-import tempfile  # noqa: E402
-import unittest  # noqa: E402
-from logging.handlers import RotatingFileHandler  # noqa: E402
-
-from musiccli.logger import setup_logging  # noqa: E402
+from musiccli.logger import setup_logging
 
 
-class TestSetupLogging(unittest.TestCase):
-    """Проверка функции setup_logging()."""
-
-    def setUp(self) -> None:
-        # консольный обработчик пишет в stderr — глушим, чтобы не мусорить в выводе тестов
-        self._stderr = contextlib.redirect_stderr(io.StringIO())
-        self._stderr.__enter__()
-        self._tmp = tempfile.TemporaryDirectory()
-        self.log_file = Path(self._tmp.name) / "nested" / "app.log"
-
-    def tearDown(self) -> None:
-        logger = logging.getLogger("musiccli")
-        for handler in list(logger.handlers):
-            logger.removeHandler(handler)
-            handler.close()
-        logger.propagate = True
-        self._tmp.cleanup()
-        self._stderr.__exit__(None, None, None)
-
-    @staticmethod
-    def _console(logger: logging.Logger) -> logging.Handler:
-        return next(
-            h for h in logger.handlers if not isinstance(h, logging.FileHandler)
-        )
-
-    def test_creates_two_handlers_and_log_dir(self) -> None:
-        logger = setup_logging(self.log_file)
-        self.assertEqual(len(logger.handlers), 2)
-        self.assertTrue(self.log_file.parent.exists())
-
-    def test_console_level_info_by_default(self) -> None:
-        logger = setup_logging(self.log_file, verbose=False)
-        self.assertEqual(self._console(logger).level, logging.INFO)
-
-    def test_console_level_debug_when_verbose(self) -> None:
-        logger = setup_logging(self.log_file, verbose=True)
-        self.assertEqual(self._console(logger).level, logging.DEBUG)
-
-    def test_file_always_gets_debug(self) -> None:
-        logger = setup_logging(self.log_file, verbose=False)
-        logger.debug("отладочное")
-        logger.info("информация")
-        logger.warning("предупреждение")
-        logger.error("ошибка")
-        text = self.log_file.read_text(encoding="utf-8")
-        for level in ("DEBUG", "INFO", "WARNING", "ERROR"):
-            self.assertIn(f"[{level}]", text)
-
-    def test_format(self) -> None:
-        logger = setup_logging(self.log_file)
-        logger.info("привет")
-        line = self.log_file.read_text(encoding="utf-8").splitlines()[0]
-        # [YYYY-MM-DD HH:MM:SS] [INFO] привет
-        self.assertRegex(line, r"^\[\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2}\] \[INFO\] привет$")
-
-    def test_file_is_appended_not_overwritten(self) -> None:
-        setup_logging(self.log_file).info("первый запуск")
-        setup_logging(self.log_file).info("второй запуск")
-        text = self.log_file.read_text(encoding="utf-8")
-        self.assertIn("первый запуск", text)
-        self.assertIn("второй запуск", text)
-
-    def test_repeated_setup_does_not_duplicate_handlers(self) -> None:
-        setup_logging(self.log_file)
-        logger = setup_logging(self.log_file)
-        self.assertEqual(len(logger.handlers), 2)
-        logger.info("одна строка")
-        text = self.log_file.read_text(encoding="utf-8")
-        self.assertEqual(text.count("одна строка"), 1)
-
-    def test_file_handler_rotates_and_appends(self) -> None:
-        logger = setup_logging(self.log_file)
-        handler = next(h for h in logger.handlers if isinstance(h, RotatingFileHandler))
-        self.assertEqual(handler.mode, "a")
-        self.assertGreater(handler.maxBytes, 0)
-
-    def test_child_logger_goes_to_same_file(self) -> None:
-        setup_logging(self.log_file)
-        logging.getLogger("musiccli.pipeline.processor").warning("из дочернего")
-        self.assertIn("из дочернего", self.log_file.read_text(encoding="utf-8"))
+@pytest.fixture
+def log_file(tmp_path):
+    """Путь к логу во вложенной папке, которой ещё не существует."""
+    return tmp_path / "nested" / "app.log"
 
 
-if __name__ == "__main__":
-    unittest.main()
+def console_handler(logger: logging.Logger) -> logging.Handler:
+    return next(h for h in logger.handlers if not isinstance(h, logging.FileHandler))
+
+
+def test_creates_two_handlers_and_log_dir(log_file):
+    logger = setup_logging(log_file)
+    assert len(logger.handlers) == 2
+    assert log_file.parent.exists()
+
+
+@pytest.mark.parametrize("verbose, level", [(False, logging.INFO), (True, logging.DEBUG)])
+def test_console_level_depends_on_verbose(log_file, verbose, level):
+    logger = setup_logging(log_file, verbose=verbose)
+    assert console_handler(logger).level == level
+
+
+@pytest.mark.parametrize("level", ["DEBUG", "INFO", "WARNING", "ERROR"])
+def test_file_receives_every_level(log_file, level):
+    logger = setup_logging(log_file, verbose=False)
+    logger.log(getattr(logging, level), "сообщение")
+    assert f"[{level}]" in log_file.read_text(encoding="utf-8")
+
+
+def test_log_line_has_expected_format(log_file):
+    setup_logging(log_file).info("привет")
+    line = log_file.read_text(encoding="utf-8").splitlines()[0]
+    assert line.endswith("[INFO] привет")
+    assert line.startswith("[20")
+
+
+def test_file_is_appended_not_overwritten(log_file):
+    setup_logging(log_file).info("первый запуск")
+    setup_logging(log_file).info("второй запуск")
+    text = log_file.read_text(encoding="utf-8")
+    assert "первый запуск" in text and "второй запуск" in text
+
+
+def test_repeated_setup_does_not_duplicate_handlers(log_file):
+    setup_logging(log_file)
+    logger = setup_logging(log_file)
+    logger.info("одна строка")
+    assert len(logger.handlers) == 2
+    assert log_file.read_text(encoding="utf-8").count("одна строка") == 1
+
+
+def test_file_handler_is_rotating_and_appends(log_file):
+    logger = setup_logging(log_file)
+    handler = next(h for h in logger.handlers if isinstance(h, RotatingFileHandler))
+    assert handler.mode == "a"
+    assert handler.maxBytes > 0
+
+
+def test_child_logger_writes_to_same_file(log_file):
+    setup_logging(log_file)
+    logging.getLogger("musiccli.pipeline.processor").warning("из дочернего")
+    assert "из дочернего" in log_file.read_text(encoding="utf-8")

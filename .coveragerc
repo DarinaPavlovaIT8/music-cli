@@ -1,0 +1,16 @@
+[run]
+source = .
+omit =
+    tests/*
+    debug/*
+    profiling/*
+    .venv/*
+    */__pycache__/*
+
+[report]
+show_missing = True
+skip_empty = True
+fail_under = 70
+exclude_lines =
+    pragma: no cover
+    if __name__ == .__main__.:

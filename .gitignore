@@ -5,3 +5,6 @@ __pycache__/
 .vscode/
 data/output.json
 data/app.log
+.coverage
+htmlcov/
+.pytest_cache/

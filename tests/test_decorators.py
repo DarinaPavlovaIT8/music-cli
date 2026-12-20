@@ -1,120 +1,176 @@
-"""Тесты декораторов на функциях предметной области (Задание 2 ЛР 8)."""
+"""Тесты декораторов log_calls, count_calls, retry (Задание 2 ЛР 8) на pytest."""
 
-import sys
-from pathlib import Path
+import logging
 
-sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "src"))
+import pytest
 
-import unittest  # noqa: E402
-
-from musiccli.decorators import count_calls, log_calls, retry  # noqa: E402
+from musiccli.decorators import count_calls, log_calls, retry
+from musiccli.factories import create_genre_filter
 
 
-# Тестовые данные — треки из плейлиста
-TRACKS = [
-    {"title": "Династия", "artist": "madk1d", "genre": "pop", "duration": 190, "bpm": 120},
-    {"title": "3s", "artist": "Mindless Self Indulgence", "genre": "rock", "duration": 310, "bpm": 140},
-    {"title": "Moby Dick", "artist": "Led Zeppelin", "genre": "pop", "duration": 180, "bpm": 124},
-]
+@pytest.fixture
+def make_flaky():
+    """Фабрика «нестабильных» функций: первые `failures` вызовов падают."""
+    def factory(failures: int):
+        state = {"calls": 0}
+
+        def load_track():
+            state["calls"] += 1
+            if state["calls"] <= failures:
+                raise ConnectionError("сбой загрузки")
+            return "загружен"
+
+        load_track.state = state
+        return load_track
+
+    return factory
 
 
-class TestLogCalls(unittest.TestCase):
-    """Проверка @log_calls на функциях работы с треками."""
+# ---------- @log_calls ----------
 
-    def test_log_filter_calls(self) -> None:
-        """Декоратор логирует вызов фильтра треков."""
-        @log_calls
-        def filter_by_genre(tracks, genre):
-            return [t for t in tracks if t["genre"] == genre]
+def test_log_calls_returns_original_result(caplog):
+    @log_calls
+    def add(a, b):
+        return a + b
 
-        with self.assertLogs("musiccli", level="DEBUG") as captured:
-            result = filter_by_genre(TRACKS, "pop")
-
-        self.assertEqual(len(result), 2)
-        self.assertEqual(len(captured.records), 2)
-        self.assertTrue(all(r.levelname == "DEBUG" for r in captured.records))
-        first = captured.records[0].getMessage()
-        self.assertIn("filter_by_genre", first)
-        self.assertIn("pop", first)
-
-    def test_log_preserves_metadata(self) -> None:
-        """Декоратор сохраняет имя и документацию функции."""
-        @log_calls
-        def get_track_duration(track):
-            """Возвращает длительность трека."""
-            return track["duration"]
-
-        self.assertEqual(get_track_duration.__name__, "get_track_duration")
-        self.assertEqual(get_track_duration.__doc__, "Возвращает длительность трека.")
+    with caplog.at_level(logging.DEBUG, logger="musiccli"):
+        assert add(2, 3) == 5
 
 
-class TestCountCalls(unittest.TestCase):
-    """Проверка @count_calls на функциях обработки плейлиста."""
+def test_log_calls_logs_call_and_result_at_debug_level(caplog):
+    @log_calls
+    def add(a, b):
+        return a + b
 
-    def test_count_filter_applications(self) -> None:
-        """Счётчик увеличивается при каждом применении фильтра."""
-        @count_calls
-        def apply_genre_filter(tracks, genre):
-            return [t for t in tracks if t["genre"] == genre]
+    with caplog.at_level(logging.DEBUG, logger="musiccli"):
+        add(2, 3)
 
-        apply_genre_filter(TRACKS, "pop")
-        apply_genre_filter(TRACKS, "rock")
-        apply_genre_filter(TRACKS, "pop")
-
-        self.assertEqual(apply_genre_filter.call_count, 3)
-
-    def test_independent_counters(self) -> None:
-        """У каждой декорированной функции свой счётчик."""
-        @count_calls
-        def filter_pop(tracks):
-            return [t for t in tracks if t["genre"] == "pop"]
-
-        @count_calls
-        def filter_rock(tracks):
-            return [t for t in tracks if t["genre"] == "rock"]
-
-        filter_pop(TRACKS)
-        filter_pop(TRACKS)
-        filter_rock(TRACKS)
-
-        self.assertEqual(filter_pop.call_count, 2)
-        self.assertEqual(filter_rock.call_count, 1)
+    assert [r.levelname for r in caplog.records] == ["DEBUG", "DEBUG"]
+    assert "Вызов 'add' с аргументами (2, 3)" in caplog.messages[0]
+    assert "Результат: 5" in caplog.messages[1]
 
 
-class TestRetry(unittest.TestCase):
-    """Проверка @retry на имитации загрузки трека."""
+def test_log_calls_logs_keyword_arguments(caplog):
+    @log_calls
+    def add(a, b=0):
+        return a + b
 
-    def test_retry_on_track_load(self) -> None:
-        """Декоратор повторяет загрузку трека при сбое."""
-        attempts = {"count": 0}
+    with caplog.at_level(logging.DEBUG, logger="musiccli"):
+        add(1, b=2)
 
-        @retry(times=3)
-        def load_track(track_id):
-            attempts["count"] += 1
-            if attempts["count"] < 3:
-                raise ConnectionError(f"Не удалось загрузить трек {track_id}")
-            return {"id": track_id, "title": "Загружен"}
-
-        with self.assertLogs("musiccli", level="WARNING") as captured:
-            result = load_track("track_123")
-        self.assertEqual(result["title"], "Загружен")
-        self.assertEqual(attempts["count"], 3)
-        self.assertEqual(len(captured.records), 2)  # две неудачные попытки
-
-    def test_retry_exhausted(self) -> None:
-        """Декоратор пробрасывает ошибку после исчерпания попыток."""
-        attempts = {"count": 0}
-
-        @retry(times=2)
-        def load_track(track_id):
-            attempts["count"] += 1
-            raise ConnectionError(f"Сбой загрузки {track_id}")
-
-        with self.assertLogs("musiccli", level="WARNING"):
-            with self.assertRaises(ConnectionError):
-                load_track("track_456")
-        self.assertEqual(attempts["count"], 2)
+    assert "b=2" in caplog.messages[0]
 
 
-if __name__ == "__main__":
-    unittest.main()
+def test_log_calls_uses_name_attribute_of_filters(caplog, sample_tracks):
+    logged = log_calls(create_genre_filter("pop"))
+
+    with caplog.at_level(logging.DEBUG, logger="musiccli"):
+        logged(sample_tracks)
+
+    assert "genre_filter(pop)" in caplog.messages[0]
+
+
+def test_log_calls_summarizes_large_collections(caplog):
+    @log_calls
+    def size(items):
+        return len(items)
+
+    with caplog.at_level(logging.DEBUG, logger="musiccli"):
+        assert size(list(range(25))) == 25
+
+    assert "<list из 25 элементов>" in caplog.messages[0]
+
+
+def test_log_calls_truncates_very_long_strings(caplog):
+    @log_calls
+    def echo(text):
+        return text
+
+    with caplog.at_level(logging.DEBUG, logger="musiccli"):
+        echo("x" * 300)
+
+    assert "всего 302 символов" in caplog.messages[0]
+
+
+# ---------- @count_calls ----------
+
+def test_count_calls_increments_on_every_call():
+    @count_calls
+    def greet(name):
+        return f"Привет, {name}!"
+
+    for name in ("А", "Б", "В"):
+        greet(name)
+
+    assert greet.call_count == 3
+
+
+def test_count_calls_starts_from_zero_and_returns_result():
+    @count_calls
+    def double(x):
+        return x * 2
+
+    assert double.call_count == 0
+    assert double(4) == 8
+
+
+def test_count_calls_counters_are_independent_between_functions():
+    @count_calls
+    def first():
+        return 1
+
+    @count_calls
+    def second():
+        return 2
+
+    first()
+    first()
+    second()
+
+    assert (first.call_count, second.call_count) == (2, 1)
+
+
+# ---------- @retry ----------
+
+def test_retry_succeeds_after_several_failures(make_flaky, caplog):
+    load = make_flaky(failures=2)
+
+    with caplog.at_level(logging.WARNING, logger="musiccli"):
+        result = retry(times=3)(load)()
+
+    assert result == "загружен"
+    assert load.state["calls"] == 3
+    assert len(caplog.records) == 2      # по одному предупреждению на неудачу
+
+
+def test_retry_raises_last_exception_after_all_attempts(make_flaky, caplog):
+    load = make_flaky(failures=10)
+
+    with caplog.at_level(logging.WARNING, logger="musiccli"):
+        with pytest.raises(ConnectionError, match="сбой загрузки"):
+            retry(times=3)(load)()
+
+    assert load.state["calls"] == 3
+
+
+def test_retry_does_not_repeat_successful_call(make_flaky):
+    load = make_flaky(failures=0)
+
+    assert retry(times=5)(load)() == "загружен"
+    assert load.state["calls"] == 1
+
+
+# ---------- functools.wraps ----------
+
+@pytest.mark.parametrize("decorator", [log_calls, count_calls, retry(times=2)],
+                         ids=["log_calls", "count_calls", "retry"])
+def test_decorator_preserves_function_metadata(decorator):
+    def get_duration(track):
+        """Возвращает длительность трека."""
+        return track["duration"]
+
+    wrapped = decorator(get_duration)
+
+    assert wrapped.__name__ == "get_duration"
+    assert wrapped.__doc__ == "Возвращает длительность трека."
+    assert wrapped.__wrapped__ is get_duration

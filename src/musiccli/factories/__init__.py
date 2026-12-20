@@ -3,6 +3,7 @@
 from musiccli.factories.transformers import (
     Track,
     TrackFilter,
+    create_artist_filter,
     create_bpm_filter,
     create_duration_filter,
     create_genre_filter,
@@ -13,6 +14,7 @@ __all__ = [
     "Track",
     "TrackFilter",
     "create_genre_filter",
+    "create_artist_filter",
     "create_duration_filter",
     "create_bpm_filter",
     "create_pipeline",

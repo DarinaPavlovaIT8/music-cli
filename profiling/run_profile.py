@@ -1,36 +1,39 @@
 """Профилирование music-cli через cProfile и timeit (ЛР 11, этап 3).
 
 Запуск из корня проекта:
-    python profiling/run_profile.py            # 50 000 треков
-    python profiling/run_profile.py 200000     # свой размер набора
+    python profiling/run_profile.pу # 50 000 треков
+    python profiling/run_profile.py 200000 # свой размер набора
 
 Что делает:
+скрипт автоматизирует профилирование
   1. генерирует большой набор треков (на 8 строках из data/input.json
-     время измеряется в микросекундах и профилировать нечего);
+     время измеряется в микросекундах и профилировать нечего, чтобы профилирование было показательным);
   2. cProfile для режимов process / analyze / stats (+ process без и с -v);
+  Работает на основном коде (main.py или напрямую на функциях)
   3. timeit: отдельные фильтры и сравнение режимов;
-  4. сохраняет результаты в profiling/results/ (.txt — коммитим, .prof — нет).
+  работает на каждом фильтре
+  4. сохраняет результаты в profiling/results/
 """
 
-import contextlib
-import cProfile
+import contextlib#перехватывает вывод в терминал
+import cProfile #показывает, какие функции занимают больше всего времени
 import io
-import json
-import os
-import pstats
-import random
-import sys
-import tempfile
-import timeit
-from pathlib import Path
+import json#
+import os#базовые системные операции
+import pstats#сортирует и красиво выводит результаты cProfile
+import random#генерирует случайные данные
+import sys#log
+import tempfile#создаёт временные файлы
+import timeit #Запускает функцию много раз и считает среднее время
+from pathlib import Path#современный и удобный способ работать с путями к файлам
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 sys.path.insert(0, str(ROOT))
 
-import main as cli  # noqa: E402
-from musiccli.decorators.tools import _format_arg  # noqa: E402
-from musiccli.factories import (  # noqa: E402
+import main as cli  #Импортирует твой главный файл
+from musiccli.decorators.tools import _format_arg  #
+from musiccli.factories import (  #
     create_bpm_filter,
     create_duration_filter,
     create_genre_filter,

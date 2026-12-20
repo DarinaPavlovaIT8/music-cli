@@ -33,6 +33,17 @@ def create_bpm_filter(min_bpm: float, max_bpm: float) -> TrackFilter:
     return bpm_filter
 
 
+def create_artist_filter(artist: str) -> TrackFilter:
+    """Оставляет треки, в имени исполнителя которых есть подстрока artist (без учёта регистра)."""
+    needle = artist.casefold()
+
+    def artist_filter(tracks: List[Track]) -> List[Track]:
+        return [t for t in tracks if needle in t["artist"].casefold()]
+    artist_filter.name = f"artist_filter({artist})"
+    artist_filter.__name__ = f"artist_filter({artist})"
+    return artist_filter
+
+
 def create_pipeline(filters: Iterable[TrackFilter]) -> TrackFilter:
     """Применяет список фильтров последовательно (слева направо)."""
     filters = list(filters)

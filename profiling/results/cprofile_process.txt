@@ -1,28 +1,28 @@
-         604089 function calls (604041 primitive calls) in 0.329 seconds
+         604089 function calls (604041 primitive calls) in 0.151 seconds
 
    Ordered by: cumulative time
    List reduced from 403 to 20 due to restriction <20>
 
    ncalls  tottime  percall  cumtime  percall filename:lineno(function)
-        1    0.009    0.009    0.329    0.329 /home/darina/PycharmProjects/music-cli/profiling/run_profile.py:64(run_cli)
-        1    0.000    0.000    0.319    0.319 /home/darina/PycharmProjects/music-cli/main.py:201(main)
-        1    0.000    0.000    0.302    0.302 /home/darina/PycharmProjects/music-cli/main.py:71(load_data)
-        1    0.131    0.131    0.209    0.209 /home/darina/PycharmProjects/music-cli/main.py:53(validate_tracks)
-        1    0.000    0.000    0.082    0.082 /usr/lib/python3.14/json/__init__.py:304(loads)
-        1    0.000    0.000    0.082    0.082 /usr/lib/python3.14/json/decoder.py:340(decode)
-        1    0.082    0.082    0.082    0.082 /usr/lib/python3.14/json/decoder.py:351(raw_decode)
-   550247    0.070    0.000    0.070    0.000 {built-in method builtins.isinstance}
-        1    0.000    0.000    0.010    0.010 /usr/lib/python3.14/pathlib/__init__.py:781(read_text)
-        1    0.005    0.005    0.010    0.010 {method 'read' of '_io.TextIOWrapper' objects}
-    50006    0.008    0.000    0.008    0.000 {method 'items' of 'dict' objects}
-        1    0.000    0.000    0.007    0.007 /home/darina/PycharmProjects/music-cli/main.py:160(mode_process)
-        1    0.000    0.000    0.007    0.007 /home/darina/PycharmProjects/music-cli/src/musiccli/decorators/tools.py:31(wrapper)
-        1    0.000    0.000    0.006    0.006 /home/darina/PycharmProjects/music-cli/src/musiccli/pipeline/processor.py:27(process)
-        1    0.000    0.000    0.005    0.005 <frozen codecs>:322(decode)
-        1    0.005    0.005    0.005    0.005 {built-in method _codecs.utf_8_decode}
-        1    0.000    0.000    0.005    0.005 /home/darina/PycharmProjects/music-cli/main.py:98(parse_args)
-        1    0.000    0.000    0.004    0.004 /usr/lib/python3.14/argparse.py:1877(__init__)
-        1    0.000    0.000    0.004    0.004 /home/darina/PycharmProjects/music-cli/main.py:91(save_data)
-        1    0.003    0.003    0.003    0.003 /home/darina/PycharmProjects/music-cli/src/musiccli/factories/transformers.py:11(genre_filter)
+        1    0.004    0.004    0.151    0.151 /home/darina/PycharmProjects/music-cli/profiling/run_profile.py:67(run_cli)
+        1    0.000    0.000    0.147    0.147 /home/darina/PycharmProjects/music-cli/main.py:201(main)
+        1    0.000    0.000    0.139    0.139 /home/darina/PycharmProjects/music-cli/main.py:71(load_data)
+        1    0.060    0.060    0.096    0.096 /home/darina/PycharmProjects/music-cli/main.py:53(validate_tracks)
+        1    0.000    0.000    0.038    0.038 /usr/lib/python3.14/json/__init__.py:304(loads)
+        1    0.000    0.000    0.038    0.038 /usr/lib/python3.14/json/decoder.py:340(decode)
+        1    0.038    0.038    0.038    0.038 /usr/lib/python3.14/json/decoder.py:351(raw_decode)
+   550247    0.032    0.000    0.032    0.000 {built-in method builtins.isinstance}
+        1    0.000    0.000    0.005    0.005 /usr/lib/python3.14/pathlib/__init__.py:781(read_text)
+        1    0.003    0.003    0.005    0.005 {method 'read' of '_io.TextIOWrapper' objects}
+        1    0.000    0.000    0.004    0.004 /home/darina/PycharmProjects/music-cli/main.py:160(mode_process)
+    50006    0.004    0.000    0.004    0.000 {method 'items' of 'dict' objects}
+        1    0.000    0.000    0.003    0.003 /home/darina/PycharmProjects/music-cli/src/musiccli/decorators/tools.py:31(wrapper)
+        1    0.000    0.000    0.003    0.003 /home/darina/PycharmProjects/music-cli/src/musiccli/pipeline/processor.py:27(process)
+        1    0.000    0.000    0.002    0.002 <frozen codecs>:322(decode)
+        1    0.002    0.002    0.002    0.002 {built-in method _codecs.utf_8_decode}
+        1    0.000    0.000    0.002    0.002 /home/darina/PycharmProjects/music-cli/main.py:98(parse_args)
+        1    0.000    0.000    0.002    0.002 /usr/lib/python3.14/argparse.py:1877(__init__)
+        1    0.002    0.002    0.002    0.002 /home/darina/PycharmProjects/music-cli/src/musiccli/factories/transformers.py:11(genre_filter)
+        1    0.000    0.000    0.002    0.002 /home/darina/PycharmProjects/music-cli/main.py:91(save_data)
 
 
