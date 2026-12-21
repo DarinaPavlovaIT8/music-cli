@@ -46,7 +46,8 @@ music-cli/
 │   └── app.log                (в .gitignore)
 ├── debug/
 │   ├── closure_5_buggy.py     (багнутый скрипт варианта Closure_5)
-│   └── closure_5_fixed.py     (исправленная версия)
+│   ├── closure_5_fixed.py     (исправленная версия)
+│   └── test_debug_fixed.py    (автотесты исправлений, unittest)
 ├── profiling/
 │   ├── run_profile.py         (cProfile + timeit)
 │   └── results/               (результаты; *.prof в .gitignore)
@@ -76,9 +77,7 @@ music-cli/
     ├── test_analyzers.py
     ├── test_pipeline.py
     ├── test_edge_cases.py     (граничные случаи, pytest.raises)
-    ├── test_cli.py            (интеграционные тесты main.py, коды выхода)
-    ├── test_logger.py
-    └── test_debug_fixed.py
+    └── test_cli.py            (интеграционные тесты main.py, коды выхода)
 ```
 
 ## 5. Установка и требования
@@ -184,16 +183,17 @@ pytest tests/test_factories.py -v     # только фабрики
 pytest tests/ -k "retry" -v           # тесты по имени
 ```
 
-| Файл | Что проверяет |
-|---|---|
-| `test_factories.py` | фабрики `create_*_filter`, `create_pipeline`; параметризация, границы, независимость фильтров |
-| `test_decorators.py` | `@log_calls`, `@count_calls`, `@retry`, сохранение метаданных (`functools.wraps`) |
-| `test_analyzers.py` | `Playlist`: `__len__`, `__call__`, `__str__`, `history()`; `compute_stats` |
-| `test_pipeline.py` | `MusicPipeline`: `process()`, `__len__`, `__iter__`, логирование шагов |
-| `test_edge_cases.py` | пустые данные, один элемент, отсутствующий ключ, битый JSON, несуществующий файл |
-| `test_cli.py` | интеграция `main.py`: коды выхода 0/1/2/3, флаг `--verbose`, запуск через `subprocess` |
-| `test_logger.py` | `setup_logging`: уровни, формат, дозапись, ротация |
-| `test_debug_fixed.py` | исправленный скрипт отладки (старые тесты `unittest`, pytest запускает их сам) |
+| Файл | Функций / тестов | Что проверяет |
+|---|:---:|---|
+| `test_factories.py` | 6 / 11 | фабрики `create_*_filter`, `create_pipeline`; пустой вход, граница, независимость, TDD-фильтр по исполнителю |
+| `test_decorators.py` | 5 / 8 | `@log_calls`, `@count_calls`, `@retry`, сохранение метаданных (`functools.wraps`) |
+| `test_analyzers.py` | 4 / 5 | `Playlist`: `__len__`, `__call__`, `__str__`, `history()` |
+| `test_pipeline.py` | 3 / 3 | `MusicPipeline`: `process()`, `__len__`, `__iter__` |
+| `test_edge_cases.py` | 4 / 6 | пустые данные, фильтр без совпадений, несуществующий файл, невалидный формат (`pytest.raises`) |
+| `test_cli.py` | 3 / 6 | интеграция `main.py`: коды выхода 0/1/2/3, флаг `--verbose` |
+| **Итого** | **25 / 37** | |
+
+Автотесты исправленного скрипта отладки (ЛР 11) лежат отдельно: `python -m unittest debug.test_debug_fixed -v`.
 
 Каждый тест независим: фикстура `sample_tracks` отдаёт свежий список, логгер `musiccli` очищается автоматически, лог CLI-тестов пишется во временную папку.
 
@@ -212,7 +212,7 @@ coverage html                      # HTML-отчёт: открыть htmlcov/ind
 Результат (подробный вывод и анализ — в [REPORT_COVERAGE.md](REPORT_COVERAGE.md)):
 
 ```
-TOTAL                                           301      0   100%
+TOTAL                                           301     36    88%
 ```
 
 Настройки в `.coveragerc`: измеряется код проекта (`main.py` и `src/`), тесты, `debug/` и `profiling/` исключены; блок `if __name__ == "__main__":` не учитывается.
@@ -242,7 +242,7 @@ cat data/app.log                                                    # полны
 
 ## 12. Отладка
 
-Для этапа 2 ЛР 11 найдены и исправлены 7 багов в скрипте варианта Closure_5 (`debug/closure_5_buggy.py` → `debug/closure_5_fixed.py`). Таблица багов — в [REPORT_DEBUGGING.md](REPORT_DEBUGGING.md); правильность исправлений проверяет `tests/test_debug_fixed.py`.
+Для этапа 2 ЛР 11 найдены и исправлены 7 багов в скрипте варианта Closure_5 (`debug/closure_5_buggy.py` → `debug/closure_5_fixed.py`). Таблица багов — в [REPORT_DEBUGGING.md](REPORT_DEBUGGING.md); правильность исправлений проверяет `debug/test_debug_fixed.py`.
 
 Как запускать отладчик:
 

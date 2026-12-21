@@ -3,7 +3,7 @@
 - **Вариант:** 11 → **Closure_5** («Музыкальная библиотека / Playlist Manager»)
 - **Исходный багнутый скрипт:** [`debug/closure_5_buggy.py`](debug/closure_5_buggy.py)
 - **Исправленный скрипт:** [`debug/closure_5_fixed.py`](debug/closure_5_fixed.py)
-- **Автотесты исправлений:** [`tests/test_debug_fixed.py`](tests/test_debug_fixed.py) (7 тестов — на багнутой версии все 7 падают, на исправленной проходят)
+- **Автотесты исправлений:** [`debug/test_debug_fixed.py`](debug/test_debug_fixed.py) (7 тестов — на багнутой версии все 7 падают, на исправленной проходят)
 - **IDE:** PyCharm 
 - **Способ поиска:** точки останова (breakpoints), пошаговое выполнение (Step Over / Step Into), панель Variables / Watch. `print()` для поиска багов не использовался.
 
@@ -30,6 +30,6 @@
 ```
 $ python debug/closure_5_buggy.py   # до исправлений: тесты 1–7 дают неверные значения
 $ python debug/closure_5_fixed.py   # после: все 7 демонстрационных проверок дают ожидаемое
-$ python -m unittest tests.test_debug_fixed -v
+$ python -m unittest debug.test_debug_fixed -v
 Ran 7 tests ... OK
 ```
